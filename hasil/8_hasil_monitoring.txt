@@ -1,0 +1,139 @@
+Distributed Network Monitoring — Tema 13
+Waktu mulai: 2026-11-23T12:16:44+07:00
+Target monitoring: IP worker Tema 13 yang terdeteksi
+==============================================================================
+
+## Konfigurasi run
+Probe per IP: 4
+Timeout probe: 1.0s
+Target IP: 192.168.1.26, 192.168.1.53, 192.168.1.59
+Worker ditemukan: NOPALL (192.168.1.53), 192.168.1.26 (192.168.1.26), DESKTOP-15HNOGU (192.168.1.59)
+Node pemroses terpilih: yepikazo (127.0.0.1), NOPALL (192.168.1.53), 192.168.1.26 (192.168.1.26), DESKTOP-15HNOGU (192.168.1.59)
+Jumlah pengulangan benchmark: 1
+
+================== Ulangan 01/1 ==================
+Utilisasi master/sequential: CPU rata-rata/puncak 3.8%/9.7% dari total core; RAM rata-rata/puncak 0.34%/0.35%.
+
+## Ulangan 01/1 — Sequential baseline
+Execution time: 1.882 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.26 | UP | 9.560/1.270/33.900 | 0.00% | 4/4
+192.168.1.53 | UP | 1.425/1.390/1.480 | 0.00% | 4/4
+192.168.1.59 | UP | 431.332/2.330/919.000 | 0.00% | 4/4
+Utilisasi master: CPU rata-rata/puncak 3.4%/6.8% dari total core; RAM rata-rata/puncak 1.31%/1.75%.
+
+## Ulangan 01/1 — Local parallel
+Execution time: 0.265 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.26 | UP | 2.250/1.600/3.200 | 0.00% | 4/4
+192.168.1.53 | UP | 1.702/1.450/1.920 | 0.00% | 4/4
+192.168.1.59 | UP | 9.287/2.010/28.900 | 0.00% | 4/4
+Throughput: 11.341 IP/detik
+UP: 3; DOWN: 0; error: 0
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 4.41 ms
+Speedup: 7.113x; efficiency: 711.28% (1 node)
+[pemulihan] Retry lokal selesai dalam 0.07s.
+Utilisasi NOPALL: CPU rata-rata/puncak 10.3%/10.3% dari total core; RAM rata-rata/puncak 0.87%/0.87%.
+Utilisasi yepikazo: CPU rata-rata/puncak 14.6%/14.6% dari total core; RAM rata-rata/puncak 1.08%/1.08%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 2.9%/3.6% dari total core; RAM rata-rata/puncak 0.89%/1.00%.
+
+## Ulangan 01/1 — Distributed static
+Execution time: 0.481 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.26 | UP | 1.265/1.200/1.440 | 0.00% | 4/4
+192.168.1.53 | UP | 1.432/1.190/1.650 | 0.00% | 4/4
+192.168.1.59 | UP | 17.670/3.070/61.100 | 0.00% | 4/4
+Throughput: 6.240 IP/detik
+UP: 3; DOWN: 0; error: 1
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 6.79 ms
+Speedup: 3.914x; efficiency: 97.85% (4 node)
+Worker/task gagal atau direqueue: 1
+Load balancing workload: 6 independent probe jobs/IP
+Utilisasi yepikazo: CPU rata-rata/puncak 8.9%/8.9% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 2.3%/2.3% dari total core; RAM rata-rata/puncak 0.77%/0.77%.
+Utilisasi NOPALL: tidak tersedia (psutil tidak terpasang).
+Utilisasi DESKTOP-15HNOGU: CPU rata-rata/puncak 1.6%/2.2% dari total core; RAM rata-rata/puncak 0.39%/0.58%.
+
+## Ulangan 01/1 — Load balancing static
+Execution time: 0.625 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.26 | UP | 1.865/0.191/5.000 | 0.00% | 6/6
+192.168.1.53 | UP | 17.030/0.500/94.400 | 0.00% | 6/6
+192.168.1.59 | UP | 19.828/0.500/82.000 | 0.00% | 6/6
+Throughput: 28.797 probe-task/detik
+UP: 3; DOWN: 0; error: 0
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 12.91 ms
+Speedup: 3.010x; efficiency: 75.26% (4 node)
+Utilisasi yepikazo: CPU rata-rata/puncak 14.9%/14.9% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi yepikazo: CPU rata-rata/puncak 8.4%/8.4% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 3.1%/3.1% dari total core; RAM rata-rata/puncak 0.77%/0.77%.
+Utilisasi yepikazo: CPU rata-rata/puncak 4.8%/4.8% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 3.1%/3.1% dari total core; RAM rata-rata/puncak 0.77%/0.77%.
+Utilisasi yepikazo: CPU rata-rata/puncak 9.2%/9.2% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi DESKTOP-15HNOGU: CPU rata-rata/puncak 0.6%/0.6% dari total core; RAM rata-rata/puncak 0.23%/0.33%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 3.7%/3.7% dari total core; RAM rata-rata/puncak 0.77%/0.77%.
+Utilisasi NOPALL: tidak tersedia (psutil tidak terpasang).
+
+## Ulangan 01/1 — Load balancing dynamic
+Execution time: 0.805 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.26 | UP | 2.133/0.169/6.000 | 0.00% | 6/6
+192.168.1.53 | UP | 6.247/2.760/10.000 | 0.00% | 6/6
+192.168.1.59 | UP | 33.423/3.840/78.200 | 0.00% | 6/6
+Throughput: 22.362 probe-task/detik
+UP: 3; DOWN: 0; error: 0
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 13.93 ms
+Speedup: 0.777x; efficiency: 19.41% (4 node)
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 2.4%/2.4% dari total core; RAM rata-rata/puncak 0.77%/0.77%.
+Utilisasi yepikazo: CPU rata-rata/puncak 24.7%/24.7% dari total core; RAM rata-rata/puncak 1.15%/1.15%.
+Utilisasi master/retry: CPU rata-rata/puncak 24.1%/24.1% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+[pemulihan] Task simulasi pulih di master dalam 0.20s.
+
+## Ulangan 01/1 — Fault tolerance
+Execution time: 0.204 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.26 | UP | 2.030/1.600/3.050 | 0.00% | 4/4
+192.168.1.53 | UP | 2.870/1.250/7.250 | 0.00% | 4/4
+192.168.1.59 | UP | 7.328/1.920/21.800 | 0.00% | 4/4
+Throughput: 14.671 IP/detik
+UP: 3; DOWN: 0; error: 1
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 4.08 ms
+Speedup: 9.202x; efficiency: 230.04% (4 node)
+Worker/task gagal atau direqueue: 1
+Utilisasi yepikazo: CPU rata-rata/puncak 6.0%/6.0% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi NOPALL: tidak tersedia (psutil tidak terpasang).
+
+## Ulangan 01/1 — Scalability 1 worker
+Execution time: 0.355 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.26 | UP | 1.890/1.780/2.110 | 0.00% | 4/4
+192.168.1.53 | UP | 0.500/0.500/0.500 | 0.00% | 4/4
+192.168.1.59 | UP | 12.963/1.900/45.600 | 0.00% | 4/4
+Throughput: 8.457 IP/detik
+UP: 3; DOWN: 0; error: 0
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 5.12 ms
+Speedup: 5.304x; efficiency: 265.21% (2 node)
+Utilisasi yepikazo: CPU rata-rata/puncak 10.4%/10.4% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 2.1%/2.8% dari total core; RAM rata-rata/puncak 0.92%/1.06%.
+Utilisasi NOPALL: tidak tersedia (psutil tidak terpasang).
+
+## Ulangan 01/1 — Scalability 2 worker
+Execution time: 0.361 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.26 | UP | 1.797/1.510/2.150 | 0.00% | 4/4
+192.168.1.53 | UP | 0.500/0.500/0.500 | 0.00% | 4/4
+192.168.1.59 | UP | 37.120/2.230/83.200 | 0.00% | 4/4
+Throughput: 8.308 IP/detik
+UP: 3; DOWN: 0; error: 0
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 13.14 ms
+Speedup: 5.211x; efficiency: 173.70% (3 node)
+[!] Ulangan 01/1: Scalability 4 worker dilewati: hanya 3 worker jaringan terpilih.
+[!] Ulangan 01/1: Scalability 6 worker dilewati: hanya 3 worker jaringan terpilih.
+[!] Ulangan 01/1: Scalability 9 worker dilewati: hanya 3 worker jaringan terpilih.

@@ -1,0 +1,53 @@
+Distributed Network Monitoring — Tema 13
+Waktu mulai: 2026-11-23T11:38:56+07:00
+Target monitoring: IP worker Tema 13 yang terdeteksi
+==============================================================================
+
+## Konfigurasi run
+Probe per IP: 4
+Timeout probe: 1.0s
+Target IP: 192.168.1.53, 192.168.1.59
+Worker ditemukan: NOPALL (192.168.1.53), DESKTOP-15HNOGU (192.168.1.59)
+Node pemroses terpilih: yepikazo (127.0.0.1), NOPALL (192.168.1.53), DESKTOP-15HNOGU (192.168.1.59)
+
+## Konfigurasi run
+Probe per IP: 4
+Timeout probe: 1.0s
+Target IP: 192.168.1.53, 192.168.1.59
+Worker ditemukan: NOPALL (192.168.1.53), DESKTOP-15HNOGU (192.168.1.59)
+Node pemroses terpilih: yepikazo (127.0.0.1), NOPALL (192.168.1.53), DESKTOP-15HNOGU (192.168.1.59)
+Jumlah pengulangan benchmark: 1
+
+================== Ulangan 01/1 ==================
+Utilisasi master/sequential: tidak tersedia (psutil tidak terpasang).
+
+## Ulangan 01/1 — Sequential baseline
+Execution time: 1.922 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.53 | UP | 3.473/1.710/5.760 | 0.00% | 4/4
+192.168.1.59 | UP | 461.650/2.600/835.000 | 0.00% | 4/4
+Utilisasi master: tidak tersedia (psutil tidak terpasang).
+
+## Ulangan 01/1 — Local parallel
+Execution time: 1.225 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.53 | UP | 2.480/1.520/3.260 | 0.00% | 4/4
+192.168.1.59 | UP | 252.100/3.060/937.000 | 0.00% | 4/4
+Throughput: 1.633 IP/s
+UP: 2; DOWN: 0; error: 0
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 127.29 ms
+Speedup: 1.569x; efficiency: 156.87% (1 node)
+Utilisasi yepikazo: tidak tersedia (psutil tidak terpasang).
+Utilisasi NOPALL: tidak tersedia (psutil tidak terpasang).
+
+## Ulangan 01/1 — Distributed dynamic
+Execution time: 0.705 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.53 | UP | 4.258/1.980/9.910 | 0.00% | 4/4
+192.168.1.59 | UP | 40.000/3.000/71.000 | 0.00% | 4/4
+Throughput: 2.836 IP/s
+UP: 2; DOWN: 0; error: 0
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 22.13 ms
+Speedup: 2.724x; efficiency: 90.82% (3 node)

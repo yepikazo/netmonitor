@@ -1,0 +1,306 @@
+Distributed Network Monitoring — Tema 13
+Waktu mulai: 2026-11-23T15:12:38+07:00
+Target monitoring: IP worker Tema 13 yang terdeteksi
+==============================================================================
+
+## Konfigurasi run
+Probe per IP: 4
+Timeout probe: 1.0s
+Target IP: 192.168.1.9, 192.168.1.26, 192.168.1.53, 192.168.1.56, 192.168.1.58, 192.168.1.59, 192.168.1.62, 192.168.1.65, 192.168.1.67, 192.168.1.71
+Worker ditemukan: NOPALL (192.168.1.53), IAWNH (192.168.1.71), fedofitz (192.168.1.62), Hasher (192.168.1.67), 192.168.1.26 (192.168.1.26), LAPTOP-D9T9UGS0 (192.168.1.65), Myafasa-Sensei (192.168.1.58), localhost (192.168.1.9), localhost (192.168.1.56), DESKTOP-15HNOGU (192.168.1.59)
+Node pemroses terpilih: yepikazo (127.0.0.1), NOPALL (192.168.1.53), IAWNH (192.168.1.71), fedofitz (192.168.1.62), Hasher (192.168.1.67), 192.168.1.26 (192.168.1.26), LAPTOP-D9T9UGS0 (192.168.1.65), Myafasa-Sensei (192.168.1.58), localhost (192.168.1.9), localhost (192.168.1.56), DESKTOP-15HNOGU (192.168.1.59)
+Jumlah pengulangan benchmark: 1
+
+================== Ulangan 01/1 ==================
+Utilisasi master/sequential: CPU rata-rata/puncak 1.5%/4.5% dari total core; RAM rata-rata/puncak 0.35%/0.35%.
+
+## Ulangan 01/1 — Sequential baseline
+Execution time: 8.370 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 3.945/3.230/5.500 | 0.00% | 4/4
+192.168.1.26 | UP | 1.427/1.290/1.570 | 0.00% | 4/4
+192.168.1.53 | UP | 3.125/2.330/4.490 | 0.00% | 4/4
+192.168.1.56 | UP | 18.765/1.750/69.000 | 0.00% | 4/4
+192.168.1.58 | UP | 4.370/4.010/4.660 | 0.00% | 4/4
+192.168.1.59 | UP | 2.888/2.500/3.510 | 0.00% | 4/4
+192.168.1.62 | UP | 2.645/1.240/3.560 | 0.00% | 4/4
+192.168.1.65 | DOWN | - | 100.00% | 0/4
+192.168.1.67 | UP | 3.263/2.920/4.220 | 0.00% | 4/4
+192.168.1.71 | DOWN | - | 100.00% | 0/4
+Utilisasi master: CPU rata-rata/puncak 2.4%/10.4% dari total core; RAM rata-rata/puncak 2.02%/2.14%.
+
+## Ulangan 01/1 — Local parallel
+Execution time: 4.325 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 2.522/1.440/3.700 | 0.00% | 4/4
+192.168.1.26 | UP | 1.785/1.540/2.120 | 0.00% | 4/4
+192.168.1.53 | UP | 1.952/1.330/2.510 | 0.00% | 4/4
+192.168.1.56 | UP | 26.045/1.940/97.700 | 0.00% | 4/4
+192.168.1.58 | UP | 4.248/3.830/4.440 | 0.00% | 4/4
+192.168.1.59 | UP | 171.205/2.620/546.000 | 0.00% | 4/4
+192.168.1.62 | UP | 2.380/1.520/2.940 | 0.00% | 4/4
+192.168.1.65 | DOWN | - | 100.00% | 0/4
+192.168.1.67 | UP | 3.125/2.580/3.840 | 0.00% | 4/4
+192.168.1.71 | DOWN | - | 100.00% | 0/4
+Throughput: 2.312 IP/detik
+UP: 8; DOWN: 2; error: 0
+Packet loss agregat: 20.00%
+Latency rata-rata antar-target: 26.66 ms
+Speedup: 1.935x; efficiency: 193.52% (1 node)
+Utilisasi yepikazo: CPU rata-rata/puncak 7.5%/7.5% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 2.3%/2.3% dari total core; RAM rata-rata/puncak 0.77%/0.77%.
+Utilisasi LAPTOP-D9T9UGS0: CPU rata-rata/puncak 4.1%/7.0% dari total core; RAM rata-rata/puncak 0.46%/0.62%.
+Utilisasi localhost: CPU rata-rata/puncak 1.2%/1.2% dari total core; RAM rata-rata/puncak 0.32%/0.32%.
+Utilisasi Hasher: CPU rata-rata/puncak 0.0%/0.0% dari total core; RAM rata-rata/puncak 0.27%/0.37%.
+Utilisasi fedofitz: CPU rata-rata/puncak 1.9%/2.0% dari total core; RAM rata-rata/puncak 0.36%/0.42%.
+Utilisasi IAWNH: CPU rata-rata/puncak 0.4%/0.6% dari total core; RAM rata-rata/puncak 0.45%/0.57%.
+Utilisasi NOPALL: CPU rata-rata/puncak 1.6%/1.9% dari total core; RAM rata-rata/puncak 0.32%/0.39%.
+Utilisasi Myafasa-Sensei: CPU rata-rata/puncak 0.3%/1.2% dari total core; RAM rata-rata/puncak 0.61%/1.35%.
+Utilisasi localhost: tidak tersedia (psutil tidak terpasang).
+
+## Ulangan 01/1 — Distributed static
+Execution time: 4.991 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 8.690/1.480/29.600 | 0.00% | 4/4
+192.168.1.26 | UP | 1.750/1.000/3.000 | 0.00% | 4/4
+192.168.1.53 | UP | 3.250/2.000/5.000 | 0.00% | 4/4
+192.168.1.56 | UP | 70.645/3.160/273.000 | 0.00% | 4/4
+192.168.1.58 | UP | 6.500/6.000/8.000 | 0.00% | 4/4
+192.168.1.59 | UP | 17.517/2.490/62.400 | 0.00% | 4/4
+192.168.1.62 | UP | 4.000/4.000/4.000 | 0.00% | 4/4
+192.168.1.65 | DOWN | - | 100.00% | 0/4
+192.168.1.67 | UP | 3.190/2.820/3.530 | 0.00% | 4/4
+192.168.1.71 | DOWN | - | 100.00% | 0/4
+Throughput: 2.004 IP/detik
+UP: 8; DOWN: 2; error: 0
+Packet loss agregat: 20.00%
+Latency rata-rata antar-target: 14.44 ms
+Speedup: 1.677x; efficiency: 15.25% (11 node)
+Load balancing workload: 5 independent probe jobs/IP
+Utilisasi yepikazo: CPU rata-rata/puncak 6.3%/6.3% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi NOPALL: CPU rata-rata/puncak 4.0%/5.5% dari total core; RAM rata-rata/puncak 0.57%/0.93%.
+Utilisasi IAWNH: CPU rata-rata/puncak 2.6%/4.9% dari total core; RAM rata-rata/puncak 1.21%/1.85%.
+Utilisasi Myafasa-Sensei: CPU rata-rata/puncak 1.2%/2.8% dari total core; RAM rata-rata/puncak 0.72%/0.90%.
+Utilisasi LAPTOP-D9T9UGS0: CPU rata-rata/puncak 0.7%/1.5% dari total core; RAM rata-rata/puncak 1.37%/1.65%.
+Utilisasi DESKTOP-15HNOGU: CPU rata-rata/puncak 1.4%/2.8% dari total core; RAM rata-rata/puncak 0.47%/0.67%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 1.7%/6.8% dari total core; RAM rata-rata/puncak 1.85%/2.06%.
+Utilisasi Hasher: CPU rata-rata/puncak 0.0%/0.0% dari total core; RAM rata-rata/puncak 0.94%/1.14%.
+Utilisasi localhost: tidak tersedia (psutil tidak terpasang).
+Utilisasi fedofitz: CPU rata-rata/puncak 1.2%/2.0% dari total core; RAM rata-rata/puncak 0.70%/0.80%.
+Utilisasi localhost: CPU rata-rata/puncak 1.3%/3.1% dari total core; RAM rata-rata/puncak 0.31%/0.31%.
+
+## Ulangan 01/1 — Load balancing static
+Execution time: 1.274 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 80.039/0.094/197.000 | 0.00% | 5/5
+192.168.1.26 | UP | 4.534/1.000/17.000 | 0.00% | 5/5
+192.168.1.53 | UP | 38.276/0.500/178.000 | 0.00% | 5/5
+192.168.1.56 | UP | 44.500/2.000/171.000 | 0.00% | 5/5
+192.168.1.58 | UP | 4.852/4.080/5.180 | 0.00% | 5/5
+192.168.1.59 | UP | 90.200/5.000/146.000 | 0.00% | 5/5
+192.168.1.62 | UP | 2.361/0.097/4.000 | 0.00% | 5/5
+192.168.1.65 | UP | 0.500/0.500/0.500 | 80.00% | 1/5
+192.168.1.67 | UP | 4.236/0.500/7.370 | 0.00% | 5/5
+192.168.1.71 | DOWN | - | 100.00% | 0/5
+Throughput: 39.238 probe-task/detik
+UP: 9; DOWN: 1; error: 0
+Packet loss agregat: 18.00%
+Latency rata-rata antar-target: 29.94 ms
+Speedup: 6.569x; efficiency: 59.71% (11 node)
+Utilisasi yepikazo: CPU rata-rata/puncak 12.8%/12.8% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 4.3%/4.3% dari total core; RAM rata-rata/puncak 0.78%/0.78%.
+Utilisasi yepikazo: CPU rata-rata/puncak 10.1%/10.1% dari total core; RAM rata-rata/puncak 0.88%/0.88%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 3.4%/3.4% dari total core; RAM rata-rata/puncak 0.78%/0.78%.
+Utilisasi Myafasa-Sensei: CPU rata-rata/puncak 2.6%/4.1% dari total core; RAM rata-rata/puncak 0.33%/0.50%.
+Utilisasi NOPALL: CPU rata-rata/puncak 1.7%/3.4% dari total core; RAM rata-rata/puncak 0.45%/0.70%.
+Utilisasi LAPTOP-D9T9UGS0: CPU rata-rata/puncak 0.6%/1.2% dari total core; RAM rata-rata/puncak 0.66%/1.01%.
+Utilisasi IAWNH: CPU rata-rata/puncak 1.3%/1.5% dari total core; RAM rata-rata/puncak 0.54%/0.85%.
+Utilisasi Myafasa-Sensei: CPU rata-rata/puncak 4.1%/8.1% dari total core; RAM rata-rata/puncak 0.15%/0.15%.
+Utilisasi NOPALL: CPU rata-rata/puncak 4.0%/6.3% dari total core; RAM rata-rata/puncak 0.39%/0.58%.
+Utilisasi DESKTOP-15HNOGU: CPU rata-rata/puncak 1.1%/2.8% dari total core; RAM rata-rata/puncak 0.28%/0.39%.
+Utilisasi LAPTOP-D9T9UGS0: CPU rata-rata/puncak 1.4%/1.7% dari total core; RAM rata-rata/puncak 0.66%/1.01%.
+Utilisasi NOPALL: CPU rata-rata/puncak 6.5%/8.3% dari total core; RAM rata-rata/puncak 0.43%/0.65%.
+Utilisasi Hasher: CPU rata-rata/puncak 0.2%/0.9% dari total core; RAM rata-rata/puncak 0.48%/0.58%.
+Utilisasi LAPTOP-D9T9UGS0: CPU rata-rata/puncak 1.2%/1.8% dari total core; RAM rata-rata/puncak 0.66%/1.01%.
+Utilisasi localhost: tidak tersedia (psutil tidak terpasang).
+Utilisasi localhost: CPU rata-rata/puncak 1.1%/2.2% dari total core; RAM rata-rata/puncak 0.31%/0.31%.
+Utilisasi fedofitz: CPU rata-rata/puncak 1.2%/1.4% dari total core; RAM rata-rata/puncak 0.47%/0.51%.
+Utilisasi yepikazo: CPU rata-rata/puncak 2.3%/2.5% dari total core; RAM rata-rata/puncak 1.37%/1.49%.
+Utilisasi DESKTOP-15HNOGU: CPU rata-rata/puncak 0.6%/1.1% dari total core; RAM rata-rata/puncak 0.28%/0.39%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 2.8%/12.6% dari total core; RAM rata-rata/puncak 1.13%/1.30%.
+Utilisasi Myafasa-Sensei: CPU rata-rata/puncak 0.8%/4.2% dari total core; RAM rata-rata/puncak 0.44%/0.50%.
+Utilisasi IAWNH: CPU rata-rata/puncak 0.3%/1.2% dari total core; RAM rata-rata/puncak 0.83%/0.97%.
+Utilisasi NOPALL: CPU rata-rata/puncak 2.3%/3.3% dari total core; RAM rata-rata/puncak 0.54%/0.65%.
+Utilisasi Hasher: CPU rata-rata/puncak 0.7%/2.8% dari total core; RAM rata-rata/puncak 0.50%/0.58%.
+
+## Ulangan 01/1 — Load balancing dynamic
+Execution time: 1.896 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 9.474/3.320/28.000 | 0.00% | 5/5
+192.168.1.26 | UP | 1.895/0.154/3.000 | 0.00% | 5/5
+192.168.1.53 | UP | 2.560/0.500/6.000 | 0.00% | 5/5
+192.168.1.56 | UP | 78.820/13.100/170.000 | 0.00% | 5/5
+192.168.1.58 | UP | 4.766/0.500/7.000 | 0.00% | 5/5
+192.168.1.59 | UP | 50.702/2.510/95.000 | 0.00% | 5/5
+192.168.1.62 | UP | 2.132/0.091/6.000 | 0.00% | 5/5
+192.168.1.65 | DOWN | - | 100.00% | 0/5
+192.168.1.67 | UP | 2.512/0.500/5.000 | 0.00% | 5/5
+192.168.1.71 | DOWN | - | 100.00% | 0/5
+Throughput: 26.370 probe-task/detik
+UP: 8; DOWN: 2; error: 0
+Packet loss agregat: 20.00%
+Latency rata-rata antar-target: 19.11 ms
+Speedup: 0.672x; efficiency: 6.11% (11 node)
+Utilisasi master/retry: CPU rata-rata/puncak 14.3%/14.3% dari total core; RAM rata-rata/puncak 1.16%/1.16%.
+[pemulihan] Task simulasi pulih di master dalam 0.11s.
+Utilisasi yepikazo: CPU rata-rata/puncak 13.9%/13.9% dari total core; RAM rata-rata/puncak 0.89%/0.89%.
+Utilisasi fedofitz: CPU rata-rata/puncak 3.2%/3.2% dari total core; RAM rata-rata/puncak 0.31%/0.31%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 1.6%/1.6% dari total core; RAM rata-rata/puncak 0.78%/0.78%.
+Utilisasi LAPTOP-D9T9UGS0: CPU rata-rata/puncak 0.0%/0.0% dari total core; RAM rata-rata/puncak 0.30%/0.30%.
+Utilisasi localhost: CPU rata-rata/puncak 1.8%/1.8% dari total core; RAM rata-rata/puncak 0.31%/0.31%.
+Utilisasi Hasher: CPU rata-rata/puncak 0.9%/1.7% dari total core; RAM rata-rata/puncak 0.28%/0.38%.
+Utilisasi IAWNH: CPU rata-rata/puncak 0.6%/0.7% dari total core; RAM rata-rata/puncak 0.38%/0.55%.
+Utilisasi Myafasa-Sensei: CPU rata-rata/puncak 0.5%/4.2% dari total core; RAM rata-rata/puncak 0.33%/0.35%.
+Utilisasi localhost: tidak tersedia (psutil tidak terpasang).
+
+## Ulangan 01/1 — Fault tolerance
+Execution time: 4.403 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 6.927/1.850/20.900 | 0.00% | 4/4
+192.168.1.26 | UP | 1.660/1.260/2.450 | 0.00% | 4/4
+192.168.1.53 | UP | 6.500/1.000/15.000 | 0.00% | 4/4
+192.168.1.56 | UP | 6.252/3.100/15.600 | 0.00% | 4/4
+192.168.1.58 | UP | 5.500/5.000/6.000 | 0.00% | 4/4
+192.168.1.59 | UP | 26.828/2.730/75.800 | 0.00% | 4/4
+192.168.1.62 | UP | 4.000/4.000/4.000 | 0.00% | 4/4
+192.168.1.65 | DOWN | - | 100.00% | 0/4
+192.168.1.67 | UP | 3.800/3.240/4.430 | 0.00% | 4/4
+192.168.1.71 | DOWN | - | 100.00% | 0/4
+Throughput: 2.271 IP/detik
+UP: 8; DOWN: 2; error: 1
+Packet loss agregat: 20.00%
+Latency rata-rata antar-target: 7.68 ms
+Speedup: 1.901x; efficiency: 17.28% (11 node)
+Worker/task gagal atau direqueue: 1
+Utilisasi yepikazo: CPU rata-rata/puncak 7.1%/7.1% dari total core; RAM rata-rata/puncak 0.89%/0.89%.
+Utilisasi NOPALL: CPU rata-rata/puncak 2.4%/8.5% dari total core; RAM rata-rata/puncak 1.01%/1.17%.
+
+## Ulangan 01/1 — Scalability 1 worker
+Execution time: 5.015 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 9.815/2.290/31.100 | 0.00% | 4/4
+192.168.1.26 | UP | 1.250/1.000/2.000 | 0.00% | 4/4
+192.168.1.53 | UP | 4.947/3.120/8.310 | 0.00% | 4/4
+192.168.1.56 | UP | 21.500/2.000/78.000 | 0.00% | 4/4
+192.168.1.58 | UP | 4.855/4.480/5.290 | 0.00% | 4/4
+192.168.1.59 | UP | 218.750/68.000/553.000 | 0.00% | 4/4
+192.168.1.62 | UP | 3.445/1.670/4.550 | 0.00% | 4/4
+192.168.1.65 | DOWN | - | 100.00% | 0/4
+192.168.1.67 | UP | 2.973/2.690/3.230 | 0.00% | 4/4
+192.168.1.71 | DOWN | - | 100.00% | 0/4
+Throughput: 1.994 IP/detik
+UP: 8; DOWN: 2; error: 0
+Packet loss agregat: 20.00%
+Latency rata-rata antar-target: 33.44 ms
+Speedup: 1.669x; efficiency: 83.45% (2 node)
+Utilisasi IAWNH: CPU rata-rata/puncak 2.8%/8.9% dari total core; RAM rata-rata/puncak 0.80%/1.35%.
+Utilisasi NOPALL: CPU rata-rata/puncak 1.6%/5.9% dari total core; RAM rata-rata/puncak 0.81%/0.93%.
+Utilisasi yepikazo: CPU rata-rata/puncak 2.0%/10.7% dari total core; RAM rata-rata/puncak 1.98%/2.04%.
+
+## Ulangan 01/1 — Scalability 2 worker
+Execution time: 4.106 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 13.165/2.290/45.100 | 0.00% | 4/4
+192.168.1.26 | UP | 1.250/1.000/2.000 | 0.00% | 4/4
+192.168.1.53 | UP | 4.000/2.000/10.000 | 0.00% | 4/4
+192.168.1.56 | UP | 14.515/1.750/51.600 | 0.00% | 4/4
+192.168.1.58 | UP | 33.000/4.000/120.000 | 0.00% | 4/4
+192.168.1.59 | UP | 49.250/5.000/77.000 | 0.00% | 4/4
+192.168.1.62 | UP | 3.022/1.630/3.690 | 0.00% | 4/4
+192.168.1.65 | DOWN | - | 100.00% | 0/4
+192.168.1.67 | UP | 5.250/3.000/10.000 | 0.00% | 4/4
+192.168.1.71 | DOWN | - | 100.00% | 0/4
+Throughput: 2.435 IP/detik
+UP: 8; DOWN: 2; error: 0
+Packet loss agregat: 20.00%
+Latency rata-rata antar-target: 15.43 ms
+Speedup: 2.039x; efficiency: 67.95% (3 node)
+Utilisasi fedofitz: CPU rata-rata/puncak 3.1%/3.1% dari total core; RAM rata-rata/puncak 0.31%/0.31%.
+Utilisasi NOPALL: CPU rata-rata/puncak 2.7%/3.1% dari total core; RAM rata-rata/puncak 0.38%/0.57%.
+Utilisasi yepikazo: CPU rata-rata/puncak 1.8%/6.8% dari total core; RAM rata-rata/puncak 1.45%/1.50%.
+Utilisasi Hasher: CPU rata-rata/puncak 0.2%/1.8% dari total core; RAM rata-rata/puncak 0.56%/0.58%.
+Utilisasi IAWNH: CPU rata-rata/puncak 0.4%/1.2% dari total core; RAM rata-rata/puncak 0.92%/0.96%.
+
+## Ulangan 01/1 — Scalability 4 worker
+Execution time: 4.391 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 14.275/3.220/46.900 | 0.00% | 4/4
+192.168.1.26 | UP | 1.000/1.000/1.000 | 0.00% | 4/4
+192.168.1.53 | UP | 2.250/2.000/3.000 | 0.00% | 4/4
+192.168.1.56 | UP | 9.487/3.160/28.400 | 0.00% | 4/4
+192.168.1.58 | UP | 16.500/5.000/49.000 | 0.00% | 4/4
+192.168.1.59 | UP | 569.250/404.000/710.000 | 0.00% | 4/4
+192.168.1.62 | UP | 2.000/1.000/5.000 | 0.00% | 4/4
+192.168.1.65 | DOWN | - | 100.00% | 0/4
+192.168.1.67 | UP | 3.800/3.120/4.940 | 0.00% | 4/4
+192.168.1.71 | DOWN | - | 100.00% | 0/4
+Throughput: 2.277 IP/detik
+UP: 8; DOWN: 2; error: 0
+Packet loss agregat: 20.00%
+Latency rata-rata antar-target: 77.32 ms
+Speedup: 1.906x; efficiency: 38.12% (5 node)
+Utilisasi fedofitz: CPU rata-rata/puncak 2.9%/2.9% dari total core; RAM rata-rata/puncak 0.31%/0.31%.
+Utilisasi LAPTOP-D9T9UGS0: CPU rata-rata/puncak 1.3%/1.3% dari total core; RAM rata-rata/puncak 0.30%/0.30%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 1.8%/2.1% dari total core; RAM rata-rata/puncak 0.92%/1.06%.
+Utilisasi NOPALL: CPU rata-rata/puncak 2.2%/2.8% dari total core; RAM rata-rata/puncak 0.39%/0.57%.
+Utilisasi Hasher: CPU rata-rata/puncak 0.0%/0.0% dari total core; RAM rata-rata/puncak 0.27%/0.37%.
+Utilisasi IAWNH: CPU rata-rata/puncak 5.1%/13.4% dari total core; RAM rata-rata/puncak 0.43%/0.84%.
+Utilisasi yepikazo: CPU rata-rata/puncak 2.2%/13.7% dari total core; RAM rata-rata/puncak 1.47%/1.50%.
+
+## Ulangan 01/1 — Scalability 6 worker
+Execution time: 4.096 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 11.260/2.730/35.900 | 0.00% | 4/4
+192.168.1.26 | UP | 1.750/1.000/3.000 | 0.00% | 4/4
+192.168.1.53 | UP | 4.750/2.000/12.000 | 0.00% | 4/4
+192.168.1.56 | UP | 10.600/3.210/29.400 | 0.00% | 4/4
+192.168.1.58 | UP | 27.750/7.000/80.000 | 0.00% | 4/4
+192.168.1.59 | UP | 52.297/2.220/127.000 | 0.00% | 4/4
+192.168.1.62 | UP | 4.250/3.000/6.000 | 0.00% | 4/4
+192.168.1.65 | DOWN | - | 100.00% | 0/4
+192.168.1.67 | UP | 3.500/2.000/6.000 | 0.00% | 4/4
+192.168.1.71 | UP | 0.500/0.500/0.500 | 0.00% | 4/4
+Throughput: 2.441 IP/detik
+UP: 9; DOWN: 1; error: 0
+Packet loss agregat: 10.00%
+Latency rata-rata antar-target: 12.96 ms
+Speedup: 2.043x; efficiency: 29.19% (7 node)
+Utilisasi yepikazo: CPU rata-rata/puncak 5.5%/5.5% dari total core; RAM rata-rata/puncak 0.90%/0.90%.
+Utilisasi fedofitz: CPU rata-rata/puncak 3.4%/3.4% dari total core; RAM rata-rata/puncak 0.31%/0.31%.
+Utilisasi LAPTOP-D9T9UGS0: CPU rata-rata/puncak 0.0%/0.0% dari total core; RAM rata-rata/puncak 0.30%/0.30%.
+Utilisasi localhost: CPU rata-rata/puncak 1.2%/1.2% dari total core; RAM rata-rata/puncak 0.31%/0.31%.
+Utilisasi Hasher: CPU rata-rata/puncak 1.0%/1.9% dari total core; RAM rata-rata/puncak 0.28%/0.38%.
+Utilisasi IAWNH: CPU rata-rata/puncak 0.7%/0.7% dari total core; RAM rata-rata/puncak 0.39%/0.55%.
+Utilisasi NOPALL: CPU rata-rata/puncak 1.7%/3.6% dari total core; RAM rata-rata/puncak 0.29%/0.44%.
+Utilisasi 192.168.1.26: CPU rata-rata/puncak 1.5%/5.2% dari total core; RAM rata-rata/puncak 1.01%/1.06%.
+Utilisasi Myafasa-Sensei: CPU rata-rata/puncak 0.5%/4.2% dari total core; RAM rata-rata/puncak 0.33%/0.35%.
+Utilisasi localhost: tidak tersedia (psutil tidak terpasang).
+
+## Ulangan 01/1 — Scalability 9 worker
+Execution time: 4.408 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+192.168.1.9 | UP | 15.798/1.700/54.700 | 0.00% | 4/4
+192.168.1.26 | UP | 1.250/1.000/2.000 | 0.00% | 4/4
+192.168.1.53 | UP | 2.750/1.000/6.000 | 0.00% | 4/4
+192.168.1.56 | UP | 4.605/3.180/6.160 | 0.00% | 4/4
+192.168.1.58 | UP | 5.750/5.000/6.000 | 0.00% | 4/4
+192.168.1.59 | UP | 259.250/187.000/327.000 | 0.00% | 4/4
+192.168.1.62 | UP | 4.000/4.000/4.000 | 0.00% | 4/4
+192.168.1.65 | DOWN | - | 100.00% | 0/4
+192.168.1.67 | UP | 3.592/2.570/4.750 | 0.00% | 4/4
+192.168.1.71 | DOWN | - | 100.00% | 0/4
+Throughput: 2.269 IP/detik
+UP: 8; DOWN: 2; error: 0
+Packet loss agregat: 20.00%
+Latency rata-rata antar-target: 37.12 ms
+Speedup: 1.899x; efficiency: 18.99% (10 node)
