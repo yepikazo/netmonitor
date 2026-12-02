@@ -1,0 +1,21 @@
+Distributed Network Monitoring — Tema 13
+Waktu mulai: 2026-12-02T22:06:07+07:00
+Target monitoring: IP worker Tema 13 yang terdeteksi
+==============================================================================
+
+## Konfigurasi run
+Probe per IP: 4
+Timeout probe: 1.0s
+Target IP: 10.199.101.151
+Worker ditemukan: localhost (10.199.101.151)
+Node pemroses terpilih: yepikazo (127.0.0.1), localhost (10.199.101.151)
+Utilisasi yepikazo: CPU rata-rata/puncak 4.1%/6.5% dari total core; RAM rata-rata/puncak 0.79%/0.88%.
+
+## Fault tolerance
+Execution time: 0.446 s
+IP | STATUS | RTT avg/min/max (ms) | packet loss | received/sent
+10.199.101.151 | UP | 2.595/1.770/3.570 | 0.00% | 4/4
+Throughput: 2.242 IP/detik
+UP: 1; DOWN: 0; error: 0
+Packet loss agregat: 0.00%
+Latency rata-rata antar-target: 2.59 ms

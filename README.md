@@ -17,7 +17,7 @@ Aplikasi master–worker untuk memantau konektivitas alamat IPv4 secara terdistr
 
 ```text
 .
-├── master.py            # Menemukan worker, memilih node, menjalankan suite pengujian, menyimpan hasil
+├── master.py            # Menemukan semua worker, menjalankan suite pengujian, menyimpan hasil
 ├── worker.py            # Menjawab discovery dan mengeksekusi tugas ping dari master
 ├── process_metrics.py   # Sampling CPU/RAM proses beserta child process
 ├── requirements.txt     # Dependensi Python (psutil)
@@ -68,18 +68,16 @@ python master.py
 Master akan:
 
 1. Mencari worker pada subnet Wi-Fi/hotspot aktif.
-2. Menampilkan node pemroses yang tersedia, termasuk master lokal.
-3. Meminta pilihan node, jumlah probe per IP, dan timeout sekali saja.
-4. Menjalankan suite pengujian lengkap dan menyimpan hasilnya.
-
-Tekan Enter untuk memakai semua node, atau masukkan indeks/rentang seperti `0-3`. Jika discovery gagal, ketik `add <IP>` pada prompt node; IP hanya diterima jika merespons protokol worker Tema 13 yang valid.
+2. Memasukkan semua worker jaringan yang ditemukan dan master lokal sebagai node pemroses.
+3. Meminta jumlah probe per IP dan timeout sekali saja.
+4. Menjalankan suite pengujian lengkap dan menyimpan hasilnya. Jika discovery gagal, program meminta IP worker untuk ditambahkan; IP hanya diterima jika merespons protokol worker Tema 13 yang valid.
 
 ### 4. Pilihan mode
 
 | Perintah | Keterangan |
 | --- | --- |
 | `python master.py` | Menjalankan seluruh suite pengujian satu kali. |
-| `python master.py --10` | Menjalankan suite yang sama sebanyak 10 kali dengan konfigurasi yang sama. |
+| `python master.py --10` | Menjalankan suite yang sama sebanyak 10 kali dengan konfigurasi yang sama, lalu menampilkan rata-rata tiap skenario. |
 | `python master.py --evaluasi` | Memilih satu skenario pengujian secara terpisah. |
 
 Suite lengkap pada mode normal berisi:
@@ -89,7 +87,7 @@ Suite lengkap pada mode normal berisi:
 3. Distributed dengan pembagian statis.
 4. Perbandingan load balancing statis vs dinamis.
 5. Fault tolerance dan retry lokal.
-6. Scalability dengan 1, 2, 4, 6, dan 9 worker jaringan.
+6. Scalability dengan 1, 2, 4, 6, dan 9 worker jaringan jika jumlah worker tersedia. Semua worker yang terdeteksi tetap digunakan pada pengujian lain dan konfigurasi scalability yang dapat dijalankan.
 
 Mode `--evaluasi` menyediakan menu:
 
@@ -102,6 +100,8 @@ Mode `--evaluasi` menyediakan menu:
 7. Scalability.
 
 Pada scalability, master lokal ikut sebagai node pemroses. Skenario yang jumlah worker jaringannya tidak tersedia akan dilewati. Untuk menjalankan seluruh variasi dibutuhkan 1 master dan 9 worker jaringan.
+
+Pada akhir `--10`, program menghitung rata-rata per skenario dari pengulangan yang berhasil, mencakup waktu, throughput, speedup, efficiency, RTT, packet loss, CPU/RAM, dan recovery time jika metrik tersebut tersedia. Rata-rata juga ditulis pada file hasil yang sama.
 
 ## Cara kerja program
 

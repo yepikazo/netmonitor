@@ -18,6 +18,8 @@ MAX_TARGETS = 4096
 WORKER_SERVICE = "tema13-network-monitor-worker-v1"
 RESULTS_FILE = None
 REPEAT_FLAG_RUNS = 10
+CURRENT_NODE_METRICS = []
+CURRENT_RECOVERY_TIMES = []
 
 
 def initialize_results_file():
@@ -44,6 +46,62 @@ def append_result_text(text):
     if RESULTS_FILE is not None:
         with RESULTS_FILE.open("a", encoding="utf-8") as stream:
             stream.write(text.rstrip() + "\n")
+
+
+def reset_measurements():
+    CURRENT_NODE_METRICS.clear()
+    CURRENT_RECOVERY_TIMES.clear()
+
+
+def current_resource_summary():
+    by_node = {}
+    for item in CURRENT_NODE_METRICS:
+        by_node.setdefault(item["node"], []).append(item)
+    if not by_node:
+        return {}
+    per_node = []
+    for samples in by_node.values():
+        per_node.append({
+            "cpu_avg_pct": sum(sample["cpu_avg_pct"] for sample in samples) / len(samples),
+            "cpu_peak_pct": max(sample["cpu_peak_pct"] for sample in samples),
+            "memory_avg_pct": sum(sample["memory_avg_pct"] for sample in samples) / len(samples),
+            "memory_peak_pct": max(sample["memory_peak_pct"] for sample in samples),
+        })
+    return {key: sum(item[key] for item in per_node) / len(per_node)
+            for key in per_node[0]}
+
+
+def average_value(samples, key):
+    values = [sample[key] for sample in samples if sample.get(key) is not None]
+    return sum(values) / len(values) if values else None
+
+
+def print_final_averages(scenario_runs):
+    print("\n" + "=" * 28 + " RATA-RATA AKHIR " + "=" * 28)
+    lines = ["\n## Rata-rata akhir", "Nilai adalah rata-rata dari run yang berhasil untuk tiap skenario."]
+    for label, samples in scenario_runs.items():
+        fields = (
+            ("duration_s", "waktu", "s"),
+            ("throughput", "throughput", "job/s" if any(s.get("throughput_unit") == "probe-task/detik" for s in samples) else "IP/s"),
+            ("speedup", "speedup", "x"),
+            ("efficiency_pct", "efficiency", "%"),
+            ("latency_ms", "RTT rata-rata", "ms"),
+            ("packet_loss_pct", "packet loss", "%"),
+            ("cpu_avg_pct", "CPU rata-rata", "%"),
+            ("cpu_peak_pct", "CPU puncak", "%"),
+            ("memory_avg_pct", "RAM rata-rata", "%"),
+            ("memory_peak_pct", "RAM puncak", "%"),
+            ("recovery_time_s", "recovery", "s"),
+        )
+        pieces = []
+        for key, name, unit in fields:
+            value = average_value(samples, key)
+            if value is not None:
+                pieces.append(f"{name} {value:.2f} {unit}")
+        message = f"{label} (n={len(samples)}): " + (" | ".join(pieces) if pieces else "tidak ada metrik")
+        print(message)
+        lines.append(message)
+    append_result_text("\n".join(lines))
 
 
 def save_result_section(label, rows, duration, summary=()):
@@ -290,6 +348,13 @@ def print_node_metrics(label, metrics):
                f"RAM rata-rata/puncak {memory_avg:.2f}%/{memory_peak:.2f}%.")
     print(message)
     append_result_text(message)
+    CURRENT_NODE_METRICS.append({
+        "node": label,
+        "cpu_avg_pct": cpu_avg,
+        "cpu_peak_pct": cpu_peak,
+        "memory_avg_pct": memory_avg,
+        "memory_peak_pct": memory_peak,
+    })
 
 
 def combine_probe_rows(rows):
@@ -331,6 +396,21 @@ def combine_probe_rows(rows):
     return combined
 
 
+def run_distributed_probe_jobs(targets, workers, probes_per_ip, timeout,
+                               dynamic=False, simulate_failure=False, jobs_per_node=1):
+    """Split probes into independent one-probe jobs so every node receives work."""
+    if not targets or not workers:
+        return [], 0.0, 0, 0, 0
+    repetitions_per_ip = max(
+        probes_per_ip,
+        (len(workers) * jobs_per_node + len(targets) - 1) // len(targets),
+    )
+    jobs = targets * repetitions_per_ip
+    raw_rows, duration, failed = monitor_distributed(
+        jobs, workers, 1, timeout, simulate_failure=simulate_failure, dynamic=dynamic)
+    return combine_probe_rows(raw_rows), duration, failed, len(jobs), repetitions_per_ip
+
+
 def print_results(rows, duration, errors=0, baseline=None, node_count=1, node_metrics=None,
                   label="Hasil", throughput_items=None):
     rows.sort(key=lambda row: ipaddress.IPv4Address(row["ip"]))
@@ -362,8 +442,11 @@ def print_results(rows, duration, errors=0, baseline=None, node_count=1, node_me
         latency_text = f"{mean_latency:.2f} ms" if mean_latency is not None else "tidak ada probe berhasil"
         print(f"Analisis: {up}/{len(rows)} target UP, latency rata-rata antar-target {latency_text}, "
               f"packet loss agregat {mean_loss:.1f}%.")
+    speedup = None
+    efficiency = None
     if baseline and duration:
         speedup = baseline / duration
+        efficiency = speedup / node_count * 100
         print(f"Speedup: {speedup:.2f}x | Efisiensi ({node_count} node): {speedup / node_count * 100:.1f}%")
         if speedup > 1:
             print(f"Analisis performa: waktu turun {(1 - duration / baseline) * 100:.1f}% dibanding baseline.")
@@ -382,6 +465,22 @@ def print_results(rows, duration, errors=0, baseline=None, node_count=1, node_me
     if errors + failed:
         summary.append(f"Worker/task gagal atau direqueue: {errors + failed}")
     save_result_section(label, rows, duration, summary)
+    resource_metrics = current_resource_summary()
+    return {
+        "duration_s": duration,
+        "throughput": throughput if duration else None,
+        "throughput_unit": throughput_unit,
+        "speedup": speedup,
+        "efficiency_pct": efficiency,
+        "latency_ms": mean_latency if measured and latencies else None,
+        "packet_loss_pct": mean_loss if measured else None,
+        "cpu_avg_pct": resource_metrics.get("cpu_avg_pct"),
+        "cpu_peak_pct": resource_metrics.get("cpu_peak_pct"),
+        "memory_avg_pct": resource_metrics.get("memory_avg_pct"),
+        "memory_peak_pct": resource_metrics.get("memory_peak_pct"),
+        "recovery_time_s": (sum(CURRENT_RECOVERY_TIMES) / len(CURRENT_RECOVERY_TIMES)
+                            if CURRENT_RECOVERY_TIMES else None),
+    }
 
 
 def monitor_sequential(targets, count, timeout):
@@ -505,12 +604,16 @@ def monitor_distributed(targets, workers, count, timeout, weighted=False, simula
                     result = monitor_local(chunk, count, timeout)
                 except Exception as exc:
                     result = {"results": [{"ip": ip, "error": str(exc)} for ip in chunk]}
-                recovery_message = f"[pemulihan] Retry lokal selesai dalam {time.monotonic() - recovery_started:.2f}s."
+                recovery_elapsed = time.monotonic() - recovery_started
+                CURRENT_RECOVERY_TIMES.append(recovery_elapsed)
+                recovery_message = f"[pemulihan] Retry lokal selesai dalam {recovery_elapsed:.2f}s."
                 print(recovery_message)
                 append_result_text(recovery_message)
             print_node_metrics(worker["host"] if worker else "master/retry", result.get("metrics"))
             if worker is None:
-                recovery_message = f"[pemulihan] Task simulasi pulih di master dalam {time.monotonic() - dispatched_at:.2f}s."
+                recovery_elapsed = time.monotonic() - dispatched_at
+                CURRENT_RECOVERY_TIMES.append(recovery_elapsed)
+                recovery_message = f"[pemulihan] Task simulasi pulih di master dalam {recovery_elapsed:.2f}s."
                 print(recovery_message)
                 append_result_text(recovery_message)
             print(f"[progres] {worker['host'] if worker else 'master retry'} selesai {len(result.get('results', []))}/{len(chunk)} target.", flush=True)
@@ -559,7 +662,9 @@ def monitor_dynamic(targets, workers, count, timeout):
                     result = monitor_local(chunk, count, timeout)
                 except Exception as exc:
                     result = {"results": [{"ip": ip, "error": str(exc)} for ip in chunk]}
-                recovery_message = f"[pemulihan] Retry lokal selesai dalam {time.monotonic() - recovery_started:.2f}s."
+                recovery_elapsed = time.monotonic() - recovery_started
+                CURRENT_RECOVERY_TIMES.append(recovery_elapsed)
+                recovery_message = f"[pemulihan] Retry lokal selesai dalam {recovery_elapsed:.2f}s."
                 print(recovery_message)
                 append_result_text(recovery_message)
             print_node_metrics(worker["host"], result.get("metrics"))
@@ -711,7 +816,12 @@ def main(repetitions=1):
         print(f"    [{index}] {worker['host']} ({worker['ip']}) — {worker['cores']} core")
     print(f"[+] Master lokal juga tersedia sebagai node komputasi ({workers[0]['cores']} core).")
 
-    selected = choose_workers(workers)
+    if remote_workers:
+        selected = workers
+        print(f"[+] Semua {len(remote_workers)} worker jaringan otomatis disertakan dalam pengujian.")
+    else:
+        print("[-] Discovery otomatis belum menemukan worker; masukkan IP worker valid secara manual.")
+        selected = choose_workers(workers)
     targets = sorted({worker["ip"] for worker in workers if not worker.get("local")},
                      key=ipaddress.IPv4Address)
     print(f"[+] Target monitoring otomatis: semua {len(targets)} worker yang terdeteksi.")
@@ -735,54 +845,72 @@ def main(repetitions=1):
     master_node = next((node for node in selected if node.get("local")),
                        {"host": socket.gethostname(), "ip": "127.0.0.1",
                         "cores": os.cpu_count() or 1, "local": True})
+    scenario_runs = {}
+
+    def record_scenario(name, stats):
+        scenario_runs.setdefault(name, []).append(stats)
+
     for repetition in range(1, repetitions + 1):
         repetition_label = f"Ulangan {repetition:02d}/{repetitions}"
         print(f"\n{'=' * 18} {repetition_label} {'=' * 18}")
         append_result_text(f"\n{'=' * 18} {repetition_label} {'=' * 18}")
 
         print("[+] Menjalankan baseline sequential...")
+        reset_measurements()
         started = time.monotonic()
         baseline_rows = monitor_sequential(targets, count, timeout)
         baseline = time.monotonic() - started
-        save_result_section(f"{repetition_label} — Sequential baseline", baseline_rows, baseline)
+        baseline_stats = print_results(baseline_rows, baseline,
+                                       label=f"{repetition_label} — Sequential baseline")
+        record_scenario("Sequential baseline", baseline_stats)
         print(f"[hasil] Sequential: {baseline:.2f}s")
 
         print("\n[+] Menjalankan local parallel pada master...")
+        reset_measurements()
         started = time.monotonic()
         local_result = monitor_local(targets, count, timeout)
         local_duration = time.monotonic() - started
-        print_results(local_result["results"], local_duration, baseline=baseline, node_count=1,
-                      node_metrics=local_result.get("metrics"), label=f"{repetition_label} — Local parallel")
+        local_stats = print_results(local_result["results"], local_duration,
+                                    baseline=baseline, node_count=1,
+                                    node_metrics=local_result.get("metrics"),
+                                    label=f"{repetition_label} — Local parallel")
+        record_scenario("Local parallel", local_stats)
 
-        print("\n[+] Pengujian distributed dengan pembagian statis...")
-        static_rows, static_duration, static_failed = monitor_distributed(
-            targets, selected, count, timeout, dynamic=False)
-        print_results(static_rows, static_duration, static_failed, baseline=baseline,
-                      node_count=len(selected), label=f"{repetition_label} — Distributed static")
+        # Create enough one-probe jobs to give every selected node work and
+        # leave queued batches for the dynamic scheduler to redistribute.
+        jobs_per_node = max(4, len(selected) // max(1, len(targets)) + 1)
+        reset_measurements()
+        static_rows, static_duration, static_failed, job_count, jobs_per_ip = run_distributed_probe_jobs(
+            targets, selected, count, timeout, dynamic=False, jobs_per_node=jobs_per_node)
+        append_result_text(f"Distributed workload: {jobs_per_ip} independent probe jobs/IP; {job_count} jobs total")
+        static_stats = print_results(static_rows, static_duration, static_failed,
+                                     baseline=baseline, node_count=len(selected),
+                                     label=f"{repetition_label} — Distributed static",
+                                     throughput_items=job_count)
+        record_scenario("Distributed static / load-balance baseline", static_stats)
 
         print("\n[+] Perbandingan load balancing dinamis...")
-        balancing_repeats = max(count, (len(selected) * 4 + len(targets) - 1) // len(targets))
-        probe_jobs = targets * balancing_repeats
-        append_result_text(f"Load balancing workload: {balancing_repeats} independent probe jobs/IP")
-        balancing_rows, balancing_static_duration, balancing_static_failed = monitor_distributed(
-            probe_jobs, selected, 1, timeout, dynamic=False)
-        print_results(combine_probe_rows(balancing_rows), balancing_static_duration,
-                      balancing_static_failed, baseline=baseline, node_count=len(selected),
-                      label=f"{repetition_label} — Load balancing static",
-                      throughput_items=len(probe_jobs))
-        balancing_rows, balancing_dynamic_duration, balancing_dynamic_failed = monitor_distributed(
+        probe_jobs = targets * jobs_per_ip
+        reset_measurements()
+        dynamic_raw_rows, dynamic_duration, dynamic_failed = monitor_distributed(
             probe_jobs, selected, 1, timeout, dynamic=True)
-        print_results(combine_probe_rows(balancing_rows), balancing_dynamic_duration,
-                      balancing_dynamic_failed, baseline=balancing_static_duration,
-                      node_count=len(selected), label=f"{repetition_label} — Load balancing dynamic",
-                      throughput_items=len(probe_jobs))
+        dynamic_stats = print_results(combine_probe_rows(dynamic_raw_rows), dynamic_duration,
+                                      dynamic_failed, baseline=static_duration,
+                                      node_count=len(selected),
+                                      label=f"{repetition_label} — Load balancing dynamic",
+                                      throughput_items=job_count)
+        record_scenario("Load balancing dynamic", dynamic_stats)
 
         if remote_nodes:
             print("\n[+] Simulasi fault tolerance dan retry...")
-            fault_rows, fault_duration, fault_count = monitor_distributed(
-                targets, selected, count, timeout, simulate_failure=True)
-            print_results(fault_rows, fault_duration, fault_count, baseline=baseline,
-                          node_count=len(selected), label=f"{repetition_label} — Fault tolerance")
+            reset_measurements()
+            fault_rows, fault_duration, fault_count, _, _ = run_distributed_probe_jobs(
+                targets, selected, count, timeout, simulate_failure=True,
+                jobs_per_node=2)
+            fault_stats = print_results(fault_rows, fault_duration, fault_count,
+                                        baseline=baseline, node_count=len(selected),
+                                        label=f"{repetition_label} — Fault tolerance")
+            record_scenario("Fault tolerance", fault_stats)
         else:
             skip = "Fault tolerance dilewati: tidak ada worker jaringan terpilih."
             print(f"[!] {skip}")
@@ -791,17 +919,24 @@ def main(repetitions=1):
         for remote_count in (1, 2, 4, 6, 9):
             if len(remote_nodes) < remote_count:
                 skip = (f"Scalability {remote_count} worker dilewati: "
-                        f"hanya {len(remote_nodes)} worker jaringan terpilih.")
+                        f"hanya {len(remote_nodes)} worker jaringan ditemukan. "
+                        "Semua worker yang ada tetap diuji pada konfigurasi yang tersedia.")
                 print(f"[!] {skip}")
                 append_result_text(f"[!] {repetition_label}: {skip}")
                 continue
             scale_workers = [master_node] + remote_nodes[:remote_count]
             print(f"\n[+] Scalability: {remote_count} worker + master")
-            scale_rows, scale_duration, scale_failed = monitor_distributed(
+            reset_measurements()
+            scale_rows, scale_duration, scale_failed, scale_jobs, _ = run_distributed_probe_jobs(
                 targets, scale_workers, count, timeout)
-            print_results(scale_rows, scale_duration, scale_failed, baseline=baseline,
-                          node_count=len(scale_workers),
-                          label=f"{repetition_label} — Scalability {remote_count} worker")
+            scale_stats = print_results(scale_rows, scale_duration, scale_failed,
+                                        baseline=baseline, node_count=len(scale_workers),
+                                        label=f"{repetition_label} — Scalability {remote_count} worker",
+                                        throughput_items=scale_jobs)
+            record_scenario(f"Scalability {remote_count} worker", scale_stats)
+
+    if repetitions > 1:
+        print_final_averages(scenario_runs)
 
 
 def monitor_local(targets, count, timeout):
