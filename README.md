@@ -1,23 +1,41 @@
 # Distributed Network Monitoring — Tema 13
 
-Aplikasi master–worker untuk memantau konektivitas alamat IPv4. **Jaringan Wi-Fi/hotspot adalah cara koneksi yang disarankan/default untuk percobaan ini**: hubungkan master dan semua worker ke Wi-Fi/hotspot yang sama. Master memilih satu subnet Wi-Fi (mengutamakan interface dengan default route), menemukan worker menggunakan UDP broadcast dan TCP sweep fallback seperti pola `masterexample.py`, lalu otomatis menjadikan IP worker yang ditemukan sebagai target monitoring.
+Aplikasi master–worker untuk memantau konektivitas alamat IPv4 secara terdistribusi. **Wi-Fi/hotspot adalah cara koneksi yang disarankan**: hubungkan master dan semua worker ke jaringan yang sama. Master memilih satu subnet Wi-Fi (mengutamakan interface dengan default route), menemukan worker lewat UDP broadcast dengan fallback TCP sweep, lalu otomatis menjadikan IP setiap worker yang ditemukan sebagai target monitoring.
+
+## Fitur utama
+
+- Discovery worker otomatis memakai UDP `9999`, dengan fallback pemindaian TCP `9998`.
+- Target monitoring dibuat otomatis dari semua worker yang ditemukan.
+- Worker menjalankan ping ICMP secara paralel menggunakan `ProcessPoolExecutor`.
+- Tiga mode eksekusi: sequential, local parallel, dan distributed.
+- Pembagian tugas statis dan load balancing dinamis.
+- Simulasi fault tolerance dengan retry otomatis ke master lokal.
+- Pengukuran waktu, throughput, speedup, efficiency, recovery time, serta CPU/RAM proses dan child process melalui `psutil`.
+- Hasil pengujian disimpan otomatis ke direktori `hasil/`.
+
+## Struktur proyek
+
+```text
+.
+├── master.py            # Menemukan worker, memilih node, menjalankan suite pengujian, menyimpan hasil
+├── worker.py            # Menjawab discovery dan mengeksekusi tugas ping dari master
+├── process_metrics.py   # Sampling CPU/RAM proses beserta child process
+├── requirements.txt     # Dependensi Python (psutil)
+├── hasil/               # Catatan hasil pengujian (hasil_monitoring.txt, 1_..., 2_..., dst.)
+└── README.md
+```
+
+## Prasyarat
+
+- Python 3.8 atau lebih baru pada master dan semua worker.
+- `psutil` pada semua node (lihat `requirements.txt`).
+- Perintah `ping` yang tersedia di PATH. Di Linux biasanya berasal dari paket `iputils`; di Windows sudah tersedia.
+- Master dan worker berada pada subnet yang sama, dan komunikasi antarperangkat tidak diblokir client/AP isolation.
+- Port worker terbuka: TCP `9998` untuk info/tugas dan UDP `9999` untuk discovery.
 
 ## Menjalankan
 
-Panduan terpisah tersedia: [setup Windows/Linux](PANDUAN_SETUP.md), [alur pengetesan](ALUR_PENGUJIAN.md), [skenario video demo 5 menit](SKENARIO_DEMO_5_MENIT.md), dan [FAQ](frequently_asked_question.md).
-
-1. Hubungkan master dan semua worker ke **Wi-Fi/hotspot yang sama** dan pasang Python 3 serta `psutil` pada semua node. Contoh setup Arch/Termux ada di bawah. Pada setiap worker, izinkan TCP `9998` serta UDP `9999` (perintah firewall di bawah).
-2. Jalankan `python worker.py` di setiap worker. Worker harus memakai versi terbaru agar master dapat memverifikasi protokolnya.
-3. Jalankan `python master.py` di master untuk satu suite pengujian lengkap, atau `python master.py --10` untuk mengulang suite 10 kali. Program mencari worker, lalu meminta pilihan node pemroses, jumlah probe, dan timeout satu kali. Semua worker yang ditemukan otomatis dipantau.
-4. Tekan Enter untuk memakai semua node atau masukkan indeks/rentang seperti `0-3`. Jika discovery gagal, masukkan `add <IP>`; IP hanya akan diterima jika merespons protokol worker Tema 13 yang valid.
-
-Jika discovery gagal, masukkan IP worker dengan `add <IP>` pada prompt node. Master hanya menerima IP yang merespons protokol worker Tema 13.
-
-Ketika master mulai berjalan dan mengirim discovery, terminal worker menampilkan notifikasi berisi IP master. Notifikasi yang sama dibatasi satu kali per 5 detik.
-
-Setelah setiap task/batch selesai, terminal worker juga menampilkan notifikasi sukses berisi IP master, jumlah target, dan durasi. Jika task gagal, worker menampilkan notifikasi kegagalan beserta alasannya.
-
-### Menyiapkan Python dan psutil (Arch Linux / Termux)
+### 1. Pasang dependensi
 
 Jalankan di direktori proyek pada setiap node. Virtual environment menghindari pemasangan paket ke Python sistem:
 
@@ -27,58 +45,108 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Di Termux, jika Python belum terpasang, jalankan `pkg install python` terlebih dahulu. Aktifkan kembali `.venv` setiap membuka sesi terminal baru sebelum menjalankan `python worker.py` atau `python master.py`.
+Di Windows, aktifkan venv dengan `.venv\Scripts\activate`. Di Termux, jalankan `pkg install python` terlebih dahulu jika Python belum tersedia, lalu aktifkan kembali `.venv` setiap membuka sesi terminal baru.
 
-## Cara Kerja Program
+### 2. Jalankan worker
+
+Di setiap perangkat worker:
+
+```sh
+python worker.py
+```
+
+Worker menampilkan hostname, jumlah core, port TCP/UDP, dan penanda protokol `tema13-network-monitor-worker-v1`. Master hanya mendaftarkan worker yang menjawab protokol tersebut, jadi pastikan semua node memakai versi `worker.py` terbaru.
+
+### 3. Jalankan master
+
+Di perangkat master:
+
+```sh
+python master.py
+```
+
+Master akan:
+
+1. Mencari worker pada subnet Wi-Fi/hotspot aktif.
+2. Menampilkan node pemroses yang tersedia, termasuk master lokal.
+3. Meminta pilihan node, jumlah probe per IP, dan timeout sekali saja.
+4. Menjalankan suite pengujian lengkap dan menyimpan hasilnya.
+
+Tekan Enter untuk memakai semua node, atau masukkan indeks/rentang seperti `0-3`. Jika discovery gagal, ketik `add <IP>` pada prompt node; IP hanya diterima jika merespons protokol worker Tema 13 yang valid.
+
+### 4. Pilihan mode
+
+| Perintah | Keterangan |
+| --- | --- |
+| `python master.py` | Menjalankan seluruh suite pengujian satu kali. |
+| `python master.py --10` | Menjalankan suite yang sama sebanyak 10 kali dengan konfigurasi yang sama. |
+| `python master.py --evaluasi` | Memilih satu skenario pengujian secara terpisah. |
+
+Suite lengkap pada mode normal berisi:
+
+1. Sequential baseline.
+2. Local parallel pada master.
+3. Distributed dengan pembagian statis.
+4. Perbandingan load balancing statis vs dinamis.
+5. Fault tolerance dan retry lokal.
+6. Scalability dengan 1, 2, 4, 6, dan 9 worker jaringan.
+
+Mode `--evaluasi` menyediakan menu:
+
+1. Pemantauan jaringan (semua worker).
+2. Sequential baseline.
+3. Local parallel.
+4. Distributed dengan jumlah node yang dipilih.
+5. Perbandingan load balancing statis vs dinamis.
+6. Fault tolerance.
+7. Scalability.
+
+Pada scalability, master lokal ikut sebagai node pemroses. Skenario yang jumlah worker jaringannya tidak tersedia akan dilewati. Untuk menjalankan seluruh variasi dibutuhkan 1 master dan 9 worker jaringan.
+
+## Cara kerja program
 
 1. **Worker menunggu master.** `worker.py` membuka TCP `9998` untuk permintaan info dan task, serta UDP `9999` untuk menjawab discovery. Worker menampilkan notifikasi saat menerima discovery master dan setelah setiap task/batch selesai.
 2. **Master memilih jaringan Wi-Fi.** Master memilih satu subnet Wi-Fi yang terdeteksi, mengirim UDP broadcast, lalu memakai TCP sweep pada subnet yang sama sebagai fallback. Hanya host yang menjawab protokol worker Tema 13 yang didaftarkan.
 3. **Target dibuat otomatis.** Semua IP worker yang ditemukan menjadi target monitoring. Pilihan node pemroses terpisah dari target: operator dapat memilih node yang menjalankan komputasi, tetapi semua IP worker yang ditemukan tetap dipantau.
-4. **Setiap target diprobe.** Worker menjalankan ping ICMP sebanyak jumlah probe yang dipilih. Hasil per IP memuat status UP/DOWN, RTT, dan packet loss. RTT dibaca dari keluaran `ping`; nilai `time<1ms` dicatat sebagai estimasi setengah batas tersebut.
-5. **Task diproses dan hasil digabung.** Master membagi daftar target ke node pemroses. Tiap node menjalankan target secara multiprocessing dengan `ProcessPoolExecutor`, kemudian mengirim hasil kembali melalui TCP. Untuk perbandingan load balancing, probe dipecah menjadi beberapa task independen per IP agar antrean lebih besar daripada jumlah node; mode dinamis memberi batch berikutnya ke node yang lebih dulu selesai.
-6. **Metrik dan hasil disimpan.** Program mengukur waktu, throughput, speedup/efficiency jika ada baseline, recovery time, serta sampel CPU/RAM proses dan child process menggunakan `psutil`. Master menulis konfigurasi, hasil per target, metrik, dan analisis ke `hasil/hasil_monitoring.txt`; jika nama sudah ada, master menambahkan nomor di depan nama file.
+4. **Setiap target diprobe.** Worker menjalankan ping ICMP sebanyak jumlah probe yang dipilih (1–20). Hasil per IP memuat status UP/DOWN, RTT, dan packet loss. RTT dibaca dari keluaran `ping`; nilai `time<1ms` dicatat sebagai estimasi setengah batas tersebut.
+5. **Task diproses dan hasil digabung.** Master membagi daftar target ke node pemroses. Tiap node menjalankan target secara multiprocessing, kemudian mengirim hasil kembali melalui TCP. Untuk perbandingan load balancing, probe dipecah menjadi beberapa task independen per IP agar antrean lebih besar daripada jumlah node; mode dinamis memberi batch berikutnya ke node yang lebih dulu selesai.
+6. **Metrik dan hasil disimpan.** Program mengukur waktu, throughput, speedup/efficiency jika ada baseline, recovery time, serta sampel CPU/RAM proses dan child process menggunakan `psutil`. Master menulis konfigurasi, hasil per target, metrik, dan analisis ke `hasil/hasil_monitoring.txt`.
+
+## Format hasil
+
+- Setiap run membuat file baru. Jika `hasil_monitoring.txt` sudah ada, master memakai awalan nomor: `1_hasil_monitoring.txt`, `2_hasil_monitoring.txt`, dan seterusnya.
+- File berisi konfigurasi run (probe, timeout, target, worker ditemukan, node terpilih), hasil per skenario, metrik per node, serta analisis otomatis.
+- Setiap baris hasil memuat IP, status, RTT rata-rata/min/max, packet loss, dan jumlah paket diterima/terkirim.
+- Baris `[pemulihan]` mencatat waktu retry lokal saat fault tolerance diuji.
+- Direktori `hasil/` pada repo ini sudah berisi contoh catatan pengujian sebelumnya; file baru akan ditambahkan dengan nomor berikutnya.
 
 ## Membuka port firewall pada worker
 
-Jalankan perintah pada komputer **worker**. TCP `9998` dipakai master untuk meminta info dan mengirim tugas; UDP `9999` dipakai untuk discovery. Perintah firewall biasanya perlu dijalankan dengan hak administrator/root. Jika firewall tidak memakai UFW/firewalld di Linux, sesuaikan dengan pengelola firewall yang aktif.
+Jalankan perintah pada komputer **worker**. TCP `9998` dipakai master untuk meminta info dan mengirim tugas; UDP `9999` dipakai untuk discovery. Perintah firewall biasanya perlu dijalankan dengan hak administrator/root.
 
 ### Linux (UFW, misalnya Ubuntu/Debian)
-
-Pasang UFW jika belum tersedia:
 
 ```sh
 sudo apt update
 sudo apt install ufw
-```
-
-Lalu izinkan port worker:
-
-```sh
 sudo ufw allow 9998/tcp
 sudo ufw allow 9999/udp
 sudo ufw status
 ```
 
-Untuk distro berbasis Fedora/RHEL, gunakan `firewalld` (umumnya sudah terpasang) pada bagian berikutnya, atau pasang dengan `sudo dnf install ufw` jika repositori distro menyediakan paket UFW.
+Untuk distro berbasis Fedora/RHEL, gunakan `firewalld` pada bagian berikutnya, atau pasang UFW jika repositori distro menyediakan paketnya.
 
 ### Arch Linux (UFW)
-
-Arch Linux dapat memasang UFW melalui pacman. Jalankan pada worker Arch jika UFW belum tersedia:
 
 ```sh
 sudo pacman -S ufw
 sudo systemctl enable --now ufw.service
-```
-
-Tambahkan rule port worker dan periksa statusnya:
-
-```sh
 sudo ufw allow 9998/tcp
 sudo ufw allow 9999/udp
 sudo ufw status verbose
 ```
 
-Jika UFW baru saja diaktifkan, pastikan rule dibuat sesuai jaringan yang dipercaya dan jangan mengaktifkan pengelola firewall lain bersamaan tanpa memahami konflik aturannya. Rujukan instalasi/service: [ArchWiki UFW](https://wiki.archlinux.org/title/Uncomplicated_Firewall).
+Jika UFW baru saja diaktifkan, pastikan rule dibuat sesuai jaringan yang dipercaya dan jangan mengaktifkan pengelola firewall lain bersamaan tanpa memahami konflik aturannya. Rujukan: [ArchWiki UFW](https://wiki.archlinux.org/title/Uncomplicated_Firewall).
 
 ### Linux (firewalld, misalnya Fedora/RHEL)
 
@@ -91,7 +159,7 @@ sudo firewall-cmd --list-ports
 
 ### Termux (Android)
 
-Termux tidak menyediakan perintah firewall yang setara dengan UFW; Android umumnya tidak mengizinkan aplikasi biasa mengubah aturan firewall. Tidak ada command `ufw` yang perlu dijalankan. Jika Android menjadi hotspot, jalankan worker di Android dan hubungkan Arch Linux sebagai klien Wi-Fi ke hotspot tersebut. Pastikan hotspot/router tidak mengaktifkan client/AP isolation. Root diperlukan untuk mengubah aturan firewall tingkat sistem secara manual.
+Termux tidak menyediakan perintah firewall yang setara dengan UFW; Android umumnya tidak mengizinkan aplikasi biasa mengubah aturan firewall. Tidak ada command `ufw` yang perlu dijalankan. Jika Android menjadi hotspot, jalankan worker di Android dan hubungkan perangkat lain sebagai klien Wi-Fi ke hotspot tersebut. Pastikan hotspot/router tidak mengaktifkan client/AP isolation. Root diperlukan untuk mengubah aturan firewall tingkat sistem secara manual.
 
 Periksa alamat interface dan rute di Termux:
 
@@ -100,26 +168,7 @@ ip -4 addr
 ip route
 ```
 
-Periksa alamat dan rute di Arch:
-
-```sh
-ip -4 addr
-ip route
-```
-
-Pastikan alamat kedua perangkat berada pada subnet yang sama. Gunakan alamat IPv4 Android yang ditampilkan di Termux pada perintah `add <IP>` jika broadcast discovery/TCP sweep tetap tidak menemukan worker.
-
-### Jika worker Termux belum terdeteksi
-
-Master memeriksa penanda protokol `tema13-network-monitor-worker-v1`. Salin versi terbaru `worker.py` ke perangkat Android, hentikan proses worker lama (`Ctrl+C`), lalu jalankan ulang `python worker.py`. Banner worker harus menampilkan `Protokol discovery: tema13-network-monitor-worker-v1`. Master hanya mendaftarkan worker yang menjawab protokol ini.
-
-Di Arch, periksa bahwa port TCP worker dapat dijangkau (ganti IP dengan alamat Android):
-
-```sh
-nc -vz 192.168.43.1 9998
-```
-
-Jika `nc` belum terpasang, instal paket `openbsd-netcat` dengan `sudo pacman -S openbsd-netcat`. Pastikan alamat Android yang dipakai benar dari `ip -4 addr` di Termux; `192.168.43.1` hanya contoh. Pastikan juga Arch tersambung ke hotspot Android dan fitur client/AP isolation tidak memblokir komunikasi. Jika TCP berhasil tetapi discovery otomatis gagal, di prompt node master ketik `add <IP-Android>`.
+Lakukan hal yang sama di master, lalu pastikan kedua perangkat berada pada subnet yang sama.
 
 ### Windows (PowerShell sebagai Administrator)
 
@@ -129,21 +178,41 @@ New-NetFirewallRule -DisplayName "Tema13 Worker UDP 9999" -Direction Inbound -Ac
 Get-NetFirewallRule -DisplayName "Tema13 Worker *"
 ```
 
-Gunakan profil `Private` untuk jaringan lab/rumah yang dipercaya. Jika jaringan yang digunakan berprofil Public, ubah `-Profile Private,Domain` menjadi `-Profile Any` hanya bila memang diperlukan dan diizinkan oleh kebijakan jaringan. Di master tidak perlu membuka port inbound untuk komunikasi task; master membuat koneksi keluar ke worker.
+Gunakan profil `Private` untuk jaringan lab/rumah yang dipercaya. Jika jaringan berprofil Public, ubah `-Profile Private,Domain` menjadi `-Profile Any` hanya bila memang diperlukan dan diizinkan kebijakan jaringan. Master tidak perlu membuka port inbound untuk komunikasi task karena master membuat koneksi keluar ke worker.
 
-## Alur normal dan evaluasi
+## Troubleshooting
 
-Alur normal tidak menampilkan menu skenario. `python master.py` menjalankan suite pengujian PDF satu kali: sequential, local parallel, distributed statis, perbandingan static/dynamic, fault tolerance, dan scalability 1/2/4/6/9 worker. `python master.py --10` menjalankan seluruh suite tersebut 10 kali dengan konfigurasi yang sama. Untuk menjalankan satu skenario secara terpisah, gunakan `python master.py --evaluasi`. Pada scalability, master lokal ikut sebagai node pemroses; setiap skenario yang jumlah worker-nya tidak tersedia dilewati. Untuk menjalankan seluruh variasi dibutuhkan 1 master dan 9 worker jaringan.
+### Worker tidak ditemukan otomatis
 
-`LAPORAN_TEMPLATE.md` menyediakan kerangka BAB I–V dan tabel pengukuran. Isi dengan data eksperimen aktual; template tidak menggantikan analisis hasil.
+1. Pastikan semua node berada di Wi-Fi/hotspot yang sama dan client/AP isolation nonaktif.
+2. Pastikan `worker.py` versi terbaru berjalan. Banner worker harus menampilkan `Protokol discovery: tema13-network-monitor-worker-v1`.
+3. Hentikan worker lama dengan `Ctrl+C`, lalu jalankan ulang.
+4. Periksa konektivitas TCP dari master (ganti IP dengan alamat worker):
 
-Hasil menampilkan waktu eksekusi, throughput, speedup dan efficiency bila ada baseline, status UP/DOWN, latency ICMP RTT, packet loss, serta CPU dan RAM rata-rata/puncak untuk proses dan child process pada setiap node yang mengerjakan task. Pengukuran utilization disampling selama task dan dinormalisasi terhadap total core/RAM perangkat. `psutil` diperlukan pada semua node agar metrik ini tersedia. Simulasi fault tolerance melaporkan waktu retry/recovery lokal. Analisis otomatis merangkum status, latency, packet loss, dan perubahan waktu terhadap baseline; BAB IV tetap perlu membahas hasil percobaan dan variasi antar-run.
+   ```sh
+   nc -vz 192.168.43.1 9998
+   ```
 
-Master menyimpan hasil pengujian ke direktori `hasil/` dalam file `hasil_monitoring.txt`. Jika nama itu sudah digunakan, file berikutnya memakai awalan nomor, seperti `1_hasil_monitoring.txt`.
+   Jika `nc` belum terpasang di Arch, jalankan `sudo pacman -S openbsd-netcat`.
+5. Jika TCP berhasil tetapi discovery otomatis tetap gagal, ketik `add <IP-worker>` pada prompt node master.
+
+### Worker Termux tidak terdeteksi
+
+Salin `worker.py` terbaru ke perangkat Android, jalankan ulang, lalu pastikan alamat IPv4 Android yang dipakai pada `add <IP>` sesuai keluaran `ip -4 addr` di Termux. `192.168.43.1` hanyalah contoh.
+
+### Semua target DOWN
+
+Ping ICMP dapat diblokir firewall atau kebijakan jaringan. Pastikan target merespons ping dari worker, dan jangan menyimpulkan perangkat mati hanya dari status DOWN bila ICMP memang diblokir.
+
+### Hanya pengujian sequential/local yang tersedia
+
+Mode `--evaluasi` tetap dapat menjalankan sequential dan local parallel tanpa worker jaringan. Fault tolerance dan scalability memerlukan setidaknya satu worker jaringan terpilih; skenario lain akan dilewati bila jumlah worker tidak mencukupi.
 
 ## Interpretasi dan batasan
 
 - `UP` berarti satu atau lebih probe ICMP menerima balasan; `DOWN` berarti semua probe gagal/timeout. Ping yang diblokir firewall juga dapat tampak `DOWN`.
-- Worker discovery memakai UDP `9999`; informasi dan tugas dikirim melalui TCP `9998`. Discovery hanya memindai satu subnet Wi-Fi/hotspot agar tidak membuang waktu pada interface lain.
+- Discovery hanya memindai satu subnet Wi-Fi/hotspot agar tidak membuang waktu pada interface lain. TCP sweep dibatasi 4096 alamat di sekitar IP master.
 - Setiap worker memakai `ProcessPoolExecutor` untuk memproses target secara paralel. Static membagi daftar target merata; dynamic memberikan batch berikutnya ke node yang lebih dulu selesai.
-- Jika worker gagal, task-nya dimasukkan kembali dengan retry pada master lokal. Untuk laporan, dokumentasikan topologi, konfigurasi node/jaringan, hasil percobaan terkontrol, dan analisis tiap metrik. Video demonstrasi harus menunjukkan minimal 10 node fisik sesuai PDF.
+- Jika worker gagal pada simulasi fault tolerance, task-nya dimasukkan kembali dengan retry pada master lokal dan waktu pemulihannya dicatat.
+- Pengukuran utilization disampling selama task dan dinormalisasi terhadap total core/RAM perangkat. `psutil` diperlukan pada semua node agar metrik ini tersedia.
+- Hasil benchmark dapat bervariasi antar-run karena kondisi jaringan, beban perangkat, dan latensi Wi-Fi. Dokumentasikan topologi, konfigurasi node/jaringan, hasil percobaan terkontrol, dan analisis tiap metrik dalam laporan.
